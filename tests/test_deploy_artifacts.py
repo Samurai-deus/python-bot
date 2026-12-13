@@ -403,7 +403,7 @@ def test_backup_covers_every_executor_database():
     for spec in executors:
         assert spec in script, f"база {spec} не попадает в бэкап"
     assert 'offsite "$work.tar.gz" || exit 1' in script, "копия баз исполнителей тоже уходит вне сервера"
-    assert "xfunding_live.db" in script, "форвардная запись И19б — хотя бы локальная копия"
+    assert "backup_sqlite.py \"/data/backups/$xf\"" not in script, "запись И19б закрыта 13.12 — мёртвую базу не бэкапим"
 
 
 def test_support_files_install_watchdog_and_keep_the_backup_key():
