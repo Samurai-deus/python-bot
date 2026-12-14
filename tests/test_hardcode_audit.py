@@ -81,8 +81,8 @@ def test_overview_uses_rule_constants():
     from carry import engine as ce
     from portfolio import engine as pe
     prog = rd.program()
-    assert "×1,61" in prog["portfolio"]["risk"] and "×0,48" in prog["portfolio"]["risk"]
-    assert pe.K_TREND == pytest.approx(1.61)
+    assert "×1,00" in prog["portfolio"]["risk"] and "×0,00" in prog["portfolio"]["risk"]
+    assert pe.K_TREND == pytest.approx(1.00)
     assert "{k_trend}" in rd.PROGRAM["portfolio"]["risk"], "шаблон, а не копия числа"
     assert be.MAX_DRAWDOWN == 0.25 and ce.DANGER_MM_RATE == pytest.approx(2 / 3)
 

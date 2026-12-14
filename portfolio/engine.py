@@ -12,11 +12,12 @@ from backtest import momentum_xs as mx
 from backtest import trend_ts as tt
 from execution.order_executor import round_qty
 
-# Множители ног из правила И14 (поправка 14.09, с 21.09.2026 — три ноги): равный риск по разбросу
-# недельных результатов 2023 → 16.03.2026 (И4 1,70 %, И3 3,50 %, И17а 5,67 %) × 2,88 под риск 40 % годовых.
-K_TREND = 1.61
-K_MOMENTUM = 0.78
-K_CONTINUATION = 0.48
+# Множители ног из правила И14 (поправка 14.12.2026 — решение владельца после 13-недельной проверки):
+# нога И17а снята из живого портфеля (разброс 14,55 %/нед., −26,3 % за 13 нед., просадка 40,2 %), остаётся
+# только на бумажном наблюдении; двуногий портфель И4 + И3 снижен с риска 40 % (2,01 / 1,01) до 20 % годовых.
+K_TREND = 1.00
+K_MOMENTUM = 0.50
+K_CONTINUATION = 0.0
 TREND_LOOKBACK_D = 30
 MOMENTUM_LOOKBACK_D = 28
 # И17а: 30 контрактов с наибольшим средним дневным оборотом за 30 дней среди крипто-контрактов старше 100 дней;
@@ -83,8 +84,9 @@ def combined_weights(data: dict[str, dict], trend_symbols: Sequence[str], moment
             weights[s] = weights.get(s, 0.0) + K_MOMENTUM * mx.WEIGHT
         for s in pick[1]:
             weights[s] = weights.get(s, 0.0) - K_MOMENTUM * mx.WEIGHT
-    for s, w in continuation_weights(data, continuation_candidates, t).items():
-        weights[s] = weights.get(s, 0.0) + K_CONTINUATION * w
+    if K_CONTINUATION:
+        for s, w in continuation_weights(data, continuation_candidates, t).items():
+            weights[s] = weights.get(s, 0.0) + K_CONTINUATION * w
     return {s: w for s, w in weights.items() if abs(w) > 1e-12}
 
 

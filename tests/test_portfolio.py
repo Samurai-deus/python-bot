@@ -51,7 +51,7 @@ def test_combined_weights_use_frozen_signals_with_rule_multipliers():
     for s in tt.SYMBOLS:
         mom = engine.K_MOMENTUM * mx.WEIGHT * ((s in longs) - (s in shorts))
         assert w[s] == pytest.approx(engine.K_TREND * trend[s] + mom)
-    assert (engine.K_TREND, engine.K_MOMENTUM, engine.K_CONTINUATION) == (pytest.approx(1.61), pytest.approx(0.78), pytest.approx(0.48))
+    assert (engine.K_TREND, engine.K_MOMENTUM, engine.K_CONTINUATION) == (pytest.approx(1.00), pytest.approx(0.50), pytest.approx(0.0))
     assert all(abs(w[s]) == pytest.approx(engine.K_MOMENTUM * mx.WEIGHT) for s in longs + shorts if s not in tt.SYMBOLS)
 
 
@@ -65,7 +65,7 @@ def cont_symbol(t, last_day_ret, turn30=5e6, age_d=400):
     return d
 
 
-def test_continuation_leg_takes_top30_by_turnover_and_last_day_return():
+def test_continuation_leg_takes_top30_by_turnover_and_last_day_return(monkeypatch):
     data = {f"C{i:02}USDT": cont_symbol(MONDAY, (i - 20) / 100, turn30=1e7 + i * 1e5) for i in range(40)}
     data["YOUNGUSDT"] = cont_symbol(MONDAY, 0.5, turn30=9e7, age_d=50)
     data["THINUSDT"] = cont_symbol(MONDAY, 0.5, turn30=1e6)
@@ -76,13 +76,16 @@ def test_continuation_leg_takes_top30_by_turnover_and_last_day_return():
     assert {s for s, v in w.items() if v > 0} == {f"C{i}USDT" for i in range(35, 40)}, "лонг 5 лучших за сутки внутри top30"
     assert {s for s, v in w.items() if v < 0} == {f"C{i}USDT" for i in range(10, 15)}, "шорт 5 худших внутри top30 (C09 не в top30)"
     assert all(abs(v) == pytest.approx(engine.CONT_WEIGHT) for v in w.values())
+    assert engine.combined_weights(data, [], [], MONDAY, cands) == {}, "при K_CONTINUATION = 0 третья нога выключена"
+    monkeypatch.setattr(engine, "K_CONTINUATION", 0.48)
     total = engine.combined_weights(data, [], [], MONDAY, cands)
     assert total["C39USDT"] == pytest.approx(engine.K_CONTINUATION * engine.CONT_WEIGHT)
     assert engine.continuation_weights({k: data[k] for k in cands[:9]}, cands[:9], MONDAY) == {}, "меньше 10 монет — ноги нет"
     assert engine.combined_weights(data, [], [], MONDAY) == {}, "без кандидатов третьей ноги нет (как до 21.09)"
 
 
-def test_rebalance_trades_the_continuation_leg_from_exchange_candidates(env):
+def test_rebalance_trades_the_continuation_leg_from_exchange_candidates(env, monkeypatch):
+    monkeypatch.setattr(engine, "K_CONTINUATION", 0.48)
     store, _ = env
     cli = FakeBybitPortfolio(MONDAY)
     cands = [f"C{i:02}USDT" for i in range(12)]
@@ -93,6 +96,16 @@ def test_rebalance_trades_the_continuation_leg_from_exchange_candidates(env):
     pm.cycle(cli, store, MONDAY - 2 * DAY)
     pm.cycle(cli, store, MONDAY + 3 * 60_000)
     assert cli.qty.get("C11USDT", 0.0) > 0 and cli.qty.get("C00USDT", 0.0) < 0, "лучшая за сутки — лонг, худшая — шорт"
+
+
+def test_rebalance_skips_continuation_leg_when_disabled(env):
+    store, _ = env
+    cli = FakeBybitPortfolio(MONDAY)
+    called = []
+    cli.continuation_candidates = lambda ages: called.append(ages) or [f"C{i:02}USDT" for i in range(12)]
+    pm.cycle(cli, store, MONDAY - 2 * DAY)
+    pm.cycle(cli, store, MONDAY + 3 * 60_000)
+    assert called == [], "при K_CONTINUATION = 0 кандидаты И17а на бирже не запрашиваются"
     assert cli.qty.get("C06USDT", 0.0) == 0.0, "середина ранжирования не торгуется"
 
 
