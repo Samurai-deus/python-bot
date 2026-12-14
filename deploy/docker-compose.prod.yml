@@ -82,7 +82,7 @@ services:
       RESEARCH_CARRY_DB: /carry/carry.db
       RESEARCH_RECORDER_DIR: /recorder
       RESEARCH_BTCALTS_DB: /btcalts/btcalts.db
-      PORTFOLIO_CAPITAL_USDT: "1000"
+      PORTFOLIO_CAPITAL_USDT: "5000"
       BTCALTS_CAPITAL_USDT: "5000"
       <<: *owner-reminders
     extra_hosts:
@@ -153,7 +153,7 @@ services:
     environment:
       DB_PATH: /data/db/market_bot.db
       PORTFOLIO_DIR: /portfolio
-      PORTFOLIO_CAPITAL_USDT: "1000"
+      PORTFOLIO_CAPITAL_USDT: "5000"
       <<: *owner-reminders
       # PORTFOLIO_START_THIS_WEEK (поправка 14.09, догоняющая ребалансировка недели запуска) снят 29.09:
       # разовый флаг оставался включённым, и пропущенный понедельник догонялся бы по устаревшим сигналам.

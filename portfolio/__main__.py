@@ -78,7 +78,7 @@ def ready_to_start(cli, store: Store, now: int) -> bool:
 def target_weights(cli, store: Store, t: int) -> dict:
     ages = cli.launch_ages_d()
     blocked = executor.blocked_symbols(store)
-    candidates = [s for s in cli.continuation_candidates(ages) if s not in blocked]  # третья нога И17а
+    candidates = [s for s in cli.continuation_candidates(ages) if s not in blocked] if engine.K_CONTINUATION else []
     syms = sorted(set(symbols()) | set(candidates))
     data = cli.market_data(syms, t, ages)
     return engine.combined_weights(data, list(tt.SYMBOLS), list(config.SYMBOLS), t, candidates)
